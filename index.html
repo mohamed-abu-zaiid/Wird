@@ -43,6 +43,8 @@ h1,h2,h3,p{margin:0}
 h2{font-size:19px;color:var(--title);line-height:1.5}
 h3{font-size:16px;line-height:1.5}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.q,.q *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+textarea.q{-webkit-user-select:text;user-select:text}
 .q{font-family:WirdQuran,"Amiri Quran","Amiri","Noto Naskh Arabic",serif;font-size:var(--quran-size);line-height:2.35}
 
 #app{max-width:600px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:14px calc(96px + env(safe-area-inset-bottom,0px))}
@@ -210,7 +212,8 @@ input.search{width:100%}
 /* ورد — المنطق الخالص: تطبيع النص، التعرّف على الآيات، المقارنة، التكرار المتباعد، الإتقان */
 (function (root) {
   'use strict';
-  const DEFAULTS = { intervals: [1, 3, 6, 12, 24, 48, 96, 192, 384], tashkeel: 'ignore', hamza: false, yaa: false, weakDrop: 2 };
+  const ALGO = 2, DAY_START = 4, TOP = 8;
+  const DEFAULTS = { intervals: [1, 2, 3, 5, 7, 10, 14, 21, 30], maxInterval: 30, tashkeel: 'ignore', hamza: false, yaa: false };
 
   /* ---------- النص ---------- */
   const MARKS = /[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ​-‏‪-‮⁦-⁩﻿]/g;
@@ -380,57 +383,104 @@ input.search{width:100%}
   }
 
   /* ---------- التواريخ ---------- */
-  const dayOf = d => { d = new Date(d); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  /* يوم المراجعة يبدأ الرابعة فجرًا، فسهر الليلة يُحسب من يومها */
+  const dayOf = d => { d = new Date(d); d.setHours(d.getHours() - DAY_START); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
   const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
   const addDays = (s, n) => new Date((dayNum(s) + n) * 864e5).toISOString().slice(0, 10);
   const diffDays = (a, b) => dayNum(a) - dayNum(b);
 
-  /* ---------- التكرار المتباعد ---------- */
-  function interval(level, seq) {
-    seq = seq && seq.length ? seq : DEFAULTS.intervals;
-    return level < seq.length ? seq[level] : seq[seq.length - 1] * Math.pow(2, level - seq.length + 1);
+  /* ---------- التكرار المتباعد (مصمَّم للقرآن) ---------- */
+  function interval(level, settings) {
+    const o = Object.assign({}, DEFAULTS, settings), seq = o.intervals && o.intervals.length ? o.intervals : DEFAULTS.intervals;
+    const raw = level < seq.length ? seq[level] : seq[seq.length - 1] * Math.pow(1.5, level - seq.length + 1);
+    return Math.max(1, Math.min(Math.round(raw), o.maxInterval));
+  }
+  /* فترة البطاقة = فترة المستوى × معامل صعوبتها (أقل من ١ للمقاطع المتفلتة) */
+  const span = (card, settings, level = card.level, ease = card.ease || 1) => Math.max(1, Math.round(interval(level, settings) * ease));
+  function spread(days, seed) {
+    if (days < 7) return days;
+    let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return days - (h % (Math.floor(days * 0.15) + 1));
+  }
+  /* الحكم على التسميع: هل يُقبل «قوي»؟ وهل هو نظيف يرفع المستوى؟ */
+  const PASS = 0.95;
+  function judge(result, peeked) {
+    const pass = result.acc >= PASS && Object.values(result.ayah).every(v => v >= 0.5);
+    return { pass, clean: pass && result.acc === 1 && !peeked };
   }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function newCard(surah, from, to, now, settings, sourceText) {
     const today = dayOf(now);
-    return { id: 'c' + uid(), surah, from, to, createdAt: now, createdDay: today, updatedAt: now, deletedAt: null, level: 0, state: 'new', dueDay: addDays(today, interval(0, settings && settings.intervals)), lastReviewAt: null, success: 0, weak: 0, sourceText: sourceText || '', reviews: [] };
+    return { id: 'c' + uid(), algo: ALGO, surah, from, to, createdAt: now, createdDay: today, updatedAt: now, deletedAt: null, level: 0, ease: 1, flagged: false, state: 'new', dueDay: addDays(today, 1), lastReviewAt: null, success: 0, weak: 0, sourceText: sourceText || '', reviews: [] };
   }
   const isDue = (c, today) => !c.deletedAt && c.dueDay <= today;
+  /* يقرّب الموعد فقط إذا قصرت الفترات؛ لا يؤخّر أبدًا */
+  function reschedule(card, settings) {
+    if (card.state === 'relearn' || card.state === 'confirm') return card;
+    const anchor = card.lastReviewAt ? dayOf(card.lastReviewAt) : card.createdDay;
+    const due = addDays(anchor, card.lastReviewAt ? span(card, settings) : 1);
+    return due < card.dueDay ? Object.assign({}, card, { dueDay: due, updatedAt: card.updatedAt + 1 }) : card;
+  }
+  /* ترحيل بطاقات النسخة الأولى */
+  function migrate(card, settings) {
+    if (card.algo === ALGO) return card;
+    const c = Object.assign({}, card, { algo: ALGO, level: Math.min(card.level, TOP), ease: 1, flagged: false, updatedAt: card.updatedAt + 1 });
+    return reschedule(c, settings);
+  }
+  /* خطأ في تمرين التثبيت: تُقدَّم مراجعة البطاقة إلى اليوم */
+  function flag(card, now) {
+    const today = dayOf(now), due = card.dueDay <= today;
+    if (card.deletedAt || (card.flagged && due)) return card;
+    /* خطأ أثناء انتظار التأكيد يعيد البطاقة لإعادة التعلّم */
+    return Object.assign({}, card, { dueDay: due ? card.dueDay : today, flagged: true, state: card.state === 'confirm' ? 'relearn' : card.state, updatedAt: now });
+  }
   /* يعيد بطاقة جديدة؛ نفس معرّف المراجعة لا يُسجَّل مرتين */
   function rate(card, rating, result, now, settings, reviewId, peeked) {
     if (card.reviews.some(r => r.id === reviewId)) return card;
-    const opt = Object.assign({}, DEFAULTS, settings), today = dayOf(now);
-    const due = card.dueDay <= today;
+    const today = dayOf(now), due = card.dueDay <= today, j = judge(result, peeked);
+    if (rating === 'strong' && !j.pass) rating = 'weak';
     const practice = !due && rating === 'strong';
-    const c = Object.assign({}, card);
-    const prevInt = interval(card.level, opt.intervals);
-    const late = Math.max(0, diffDays(today, card.dueDay));
+    const c = Object.assign({}, card, { ease: card.ease || 1 });
+    const prevInt = span(card, settings), late = Math.max(0, diffDays(today, card.dueDay));
+    const after = days => addDays(today, spread(days, card.id + today));
     if (rating === 'strong') {
       if (!practice) {
-        if (card.state !== 'relearn') c.level = card.level + 1;
-        c.state = 'review';
-        c.dueDay = addDays(today, interval(c.level, opt.intervals));
-        c.success = card.success + 1;
+        if (card.state === 'relearn') { c.state = 'confirm'; c.dueDay = addDays(today, 1); }
+        else if (card.state === 'confirm') { if (peeked) c.dueDay = addDays(today, 1); else { c.state = 'review'; c.dueDay = after(span(c, settings)); } }
+        else if (j.clean && !card.flagged) { c.level = card.level + 1; c.ease = Math.min(1, c.ease + 0.05); c.state = 'review'; c.dueDay = after(span(c, settings)); }
+        else if (j.clean) { c.state = 'review'; c.dueDay = after(span(c, settings)); }
+        else { c.state = 'review'; c.dueDay = addDays(today, Math.max(1, Math.ceil(span(c, settings) / 2))); }
+        c.success = card.success + 1; c.flagged = false;
       }
     } else {
-      if (card.state !== 'relearn') c.level = Math.max(0, card.level - opt.weakDrop);
-      c.state = 'relearn'; c.dueDay = today; c.weak = card.weak + 1;
+      if (card.state !== 'relearn' && card.state !== 'confirm') { c.level = Math.floor(card.level / 2); c.ease = Math.max(0.5, c.ease - 0.15); }
+      c.state = 'relearn'; c.dueDay = today; c.weak = card.weak + 1; c.flagged = false;
     }
     c.lastReviewAt = now; c.updatedAt = now;
     c.reviews = card.reviews.concat({
       id: reviewId, at: now, day: today, rating, practice, peeked: !!peeked, acc: Math.round(result.acc * 1000) / 1000, ayah: result.ayah,
       mistakes: result.ops.filter(o => o.type !== 'ok').slice(0, 80).map(o => ({ a: o.a, t: o.type, e: o.exp || '', g: o.got || '' })),
-      levelBefore: card.level, levelAfter: c.level, interval: interval(c.level, opt.intervals), dueBefore: card.dueDay, dueAfter: c.dueDay,
+      levelBefore: card.level, levelAfter: c.level, interval: span(c, settings), dueBefore: card.dueDay, dueAfter: c.dueDay,
       onTime: late <= Math.max(1, Math.floor(prevInt * 0.25))
     });
     return c;
   }
-  /* الضعيفة (قيد التثبيت) أولاً دائماً، ثم الأشد تأخراً نسبةً إلى فترتها */
-  function priority(c, today, seq) {
+  /* المتفلتة أولاً، ثم ما كُشف خطؤه في التثبيت، ثم الأشد تأخراً */
+  function priority(c, today, settings) {
     const late = Math.max(0, diffDays(today, c.dueDay));
-    return (c.state === 'relearn' ? 1000 : 0) + 20 * Math.min(late / interval(c.level, seq), 5) + Math.min(late, 365) * 0.5 + 10 * c.weak / (c.weak + c.success + 1) + 1 / (c.level + 1);
+    return (c.state === 'relearn' ? 2000 : c.state === 'confirm' ? 1000 : c.flagged ? 500 : 0) + 20 * Math.min(late / span(c, settings), 5) + Math.min(late, 365) * 0.5 + 20 * (1 - (c.ease || 1)) + 1 / (c.level + 1);
   }
-  const dueQueue = (cards, today, seq) => cards.filter(c => isDue(c, today)).sort((a, b) => priority(b, today, seq) - priority(a, today, seq) || a.createdAt - b.createdAt);
+  const dueQueue = (cards, today, settings) => cards.filter(c => isDue(c, today)).sort((a, b) => priority(b, today, settings) - priority(a, today, settings) || a.createdAt - b.createdAt);
+  /* تقسيم المقطع الطويل: حتى ٥ آيات ونحو ٨٠ كلمة للبطاقة */
+  function chunks(Q, s, from, to) {
+    const out = []; let start = from, words = 0;
+    for (let a = from; a <= to; a++) {
+      const w = Q[s - 1][3][a - 1].split(' ').length;
+      if (a > start && (a - start >= 5 || words + w > 80)) { out.push([start, a - 1]); start = a; words = 0; }
+      words += w;
+    }
+    out.push([start, to]); return out;
+  }
 
   /* ---------- الإتقان ---------- */
   function ayahStats(cards) {
@@ -449,18 +499,19 @@ input.search{width:100%}
       const acc = r.ayah[entry.ayah];
       let o = acc; if (r.rating === 'weak' && acc < 1) o *= 0.6; if (r.peeked) o *= 0.85;
       q = q === null ? o : 0.55 * q + 0.45 * o;
-      const good = acc >= 0.9 && (r.rating === 'strong' || acc === 1);
-      if (!good) out.weak++; else if (!r.practice) out.success++;
+      const good = acc === 1 && !r.peeked;
+      if (acc < 1 || r.rating === 'weak' && !good) out.weak++; else if (good && !r.practice) out.success++;
       if (!r.practice) { sched++; if (r.onTime) onTime++; }
     }
     const lastR = ev[ev.length - 1];
     out.level = lastR.levelAfter; out.last = lastR.day; out.quality = q;
     out.regularity = sched ? onTime / sched : 0;
-    const since = diffDays(today, lastR.day), iv = Math.max(1, lastR.interval);
-    out.recency = since <= iv ? 1 : Math.max(0.4, Math.pow(0.5, (since - iv) / (Math.max(iv, 3) * 3)));
+    /* الإتقان يتآكل بعد أسبوع بلا تسميع، مهما كانت الفترة المجدولة */
+    const since = diffDays(today, lastR.day);
+    out.recency = since <= 7 ? 1 : Math.max(0.3, Math.pow(0.5, (since - 7) / 60));
     const conf = Math.min(out.success / 4, 1), ratio = out.success + out.weak ? out.success / (out.success + out.weak) : 0;
-    const base = 0.40 * Math.min(out.level / 6, 1) + 0.25 * Math.min(out.success / 6, 1) + 0.20 * ratio * conf + 0.15 * out.regularity * conf;
-    out.score = Math.round(100 * base * q * q * out.recency);
+    const base = 0.40 * Math.min(out.level / TOP, 1) + 0.25 * Math.min(out.success / TOP, 1) + 0.20 * ratio * conf + 0.15 * out.regularity * conf;
+    out.score = Math.round(100 * base * q * q * q * out.recency);
     return out;
   }
 
@@ -473,13 +524,13 @@ input.search{width:100%}
     return Object.assign({}, base, { reviews, success: reviews.filter(r => r.rating === 'strong' && !r.practice).length, weak: reviews.filter(r => r.rating === 'weak').length });
   }
 
-  const Core = { DEFAULTS, skeleton, tokens, isUthmani, recognize, findElsewhere, compare, dayOf, addDays, diffDays, interval, newCard, isDue, rate, priority, dueQueue, ayahStats, mastery, mergeCard, uid };
+  const Core = { ALGO, DEFAULTS, span, judge, reschedule, migrate, flag, chunks, skeleton, tokens, isUthmani, recognize, findElsewhere, compare, dayOf, addDays, diffDays, interval, newCard, isDue, rate, priority, dueQueue, ayahStats, mastery, mergeCard, uid };
   if (typeof module !== 'undefined') module.exports = Core; else root.Core = Core;
 })(this);
 
 /* قاعدة البيانات: IndexedDB محلياً (cards / reviews / mastery / meta) + مزامنة خاصة اختيارية */
 const Store = (() => {
-  const S = { cards: [], reports: [], settings: Object.assign({ theme: 'auto', quranSize: 24, updatedAt: 0 }, Core.DEFAULTS), persistent: true, sync: 'off' };
+  const S = { cards: [], reports: [], settings: Object.assign({ algo: 0, theme: 'auto', quranSize: 24, updatedAt: 0 }, Core.DEFAULTS), persistent: true, sync: 'off' };
   let db = null, onChange = () => {};
   const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const done = t => new Promise((ok, no) => { t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); });
@@ -515,6 +566,12 @@ const Store = (() => {
       if (b) { S.cards = b.cards || []; S.reports = b.reports || []; Object.assign(S.settings, b.settings); }
       S.persistent = lsSet('probe', 1);
     }
+    await upgrade().catch(() => {});
+  }
+  /* ترحيل إلى خوارزمية الإصدار الثاني: فترات القرآن الجديدة ثم تقريب مواعيد البطاقات القديمة */
+  async function upgrade() {
+    if (S.settings.algo !== Core.ALGO) await saveSettings({ algo: Core.ALGO, intervals: Core.DEFAULTS.intervals.slice(), maxInterval: Core.DEFAULTS.maxInterval }, !S.cards.length);
+    for (const c of S.cards.slice()) if (c.algo !== Core.ALGO) await put(Core.migrate(c, S.settings));
   }
   async function writeCard(c) {
     if (!db) { S.persistent = lsSet('backup', backup()); if (!S.persistent) throw new Error('storage'); return; }
@@ -597,7 +654,7 @@ const Store = (() => {
   async function importData(text) {
     const d = JSON.parse(text);
     if (!d || d.app !== 'wird' || !Array.isArray(d.cards) || !d.cards.every(validCard)) throw new Error('format');
-    for (const c of d.cards) await put(Core.mergeCard(S.cards.find(x => x.id === c.id), c));
+    for (const c of d.cards) await put(Core.migrate(Core.mergeCard(S.cards.find(x => x.id === c.id), Core.migrate(c, S.settings)), S.settings));
     for (const r of Array.isArray(d.reports) ? d.reports : []) if (validReport(r) && newer(r)) await putReport(r);
     return d.cards.length;
   }
@@ -623,7 +680,7 @@ const Store = (() => {
     const id = d && u ? await u.id() : null;
     if (!id) return;
     cloud = d; base = 'data/users/' + id + '/app'; setSync('connecting');
-    try { const s = await cloud.doc(base).get(); const r = s.exists && s.data().settings; if (r && r.updatedAt > S.settings.updatedAt) { await saveSettings(JSON.parse(JSON.stringify(r)), true); onChange('data'); } } catch (e) {}
+    try { const s = await cloud.doc(base).get(); const r = s.exists && s.data().settings; if (r && r.updatedAt > S.settings.updatedAt) { const x = JSON.parse(JSON.stringify(r)); if (x.algo !== Core.ALGO) { delete x.intervals; delete x.maxInterval; delete x.algo; } await saveSettings(x, true); onChange('data'); } } catch (e) {}
     syncReports();
     let first = true;
     cloud.doc(base).collection('cards').limit(1000).onSnapshot(async snap => {
@@ -632,8 +689,9 @@ const Store = (() => {
         const r = JSON.parse(JSON.stringify(doc.data()));
         if (!validCard(r)) continue;
         remote.set(r.id, sig(r));
-        const local = S.cards.find(c => c.id === r.id), m = Core.mergeCard(local, r);
+        const local = S.cards.find(c => c.id === r.id), m = Core.migrate(Core.mergeCard(local, Core.migrate(r, S.settings)), S.settings);
         if (!local || sig(m) !== sig(local)) { await put(m, true).catch(() => {}); changed = true; }
+        if (sig(m) !== sig(r)) push(r.id);
       }
       if (!snap.metadata.fromCache && first) { first = false; S.cards.forEach(c => push(c.id)); setSync('on'); }
       if (changed) onChange('data');
@@ -642,8 +700,42 @@ const Store = (() => {
   return { S, init, put, putReport, saveSettings, exportData, importData, startSync, lsGet, lsSet };
 })();
 
+/* الكتابة فقط: لا لصق ولا سحب ولا نسخ في حقول الآيات */
+const WriteOnly = (() => {
+  const field = e => e.target && e.target.matches && e.target.matches('textarea.q');
+  /* ما أُدخل دفعة واحدة (حافظة لوحة المفاتيح أو الإملاء الصوتي) */
+  function inserted(a, b) {
+    let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return b.slice(i, b.length - j);
+  }
+  const bulk = s => s.trim().split(/\s+/).length > 2 || s.length > 25;
+  function init(warn) {
+    const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); warn(); };
+    for (const type of ['paste', 'drop', 'copy', 'cut']) document.addEventListener(type, e => {
+      const el = e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      if (el && el.closest && el.closest('.q')) stop(e);
+    }, true);
+    document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.q')) e.preventDefault(); }, true);
+    document.addEventListener('focusin', e => { if (field(e)) e.target.dataset.prev = e.target.value; }, true);
+    document.addEventListener('beforeinput', e => {
+      if (!field(e)) return;
+      e.target.dataset.prev = e.target.value;
+      if (/^insertFrom(Paste|Drop|Yank)|insertFromPasteAsQuotation/.test(e.inputType)) stop(e);
+    }, true);
+    document.addEventListener('input', e => {
+      if (!field(e)) return;
+      const t = e.target, prev = t.dataset.prev;
+      if (prev !== undefined && bulk(inserted(prev, t.value))) { t.value = prev; warn(); }
+      t.dataset.prev = t.value;
+    }, true);
+  }
+  return { init, inserted, bulk };
+})();
+if (typeof module !== 'undefined') module.exports = WriteOnly;
+
 /* ورد — صفحة «التثبيت»: اختبارات على الآيات المحفوظة فقط، مع سجل تقارير.
-   لا تغيّر مواعيد المراجعة ولا نسب الإتقان. */
+   أي خطأ هنا يقدّم مراجعة بطاقته إلى اليوم. */
 const Drill = (() => {
   'use strict';
   const C = typeof Core !== 'undefined' ? Core : require('./core.js');
@@ -801,7 +893,11 @@ const Drill = (() => {
     run.busy = true;
     const now = Date.now(), r = Object.assign({ id: run.id, type: run.type, at: now, updatedAt: now, deletedAt: null }, data);
     try { await Store.putReport(r); } catch (e) { run.busy = false; return U.fail(); }
-    run.saved = true; persist(); close(); U.render(); show(r.id, true);
+    run.saved = true; persist(); close();
+    const bad = r.type === 'recite' ? Object.keys(r.ayah).filter(a => r.ayah[a] < 1).map(a => ({ s: r.s, a: +a })) : r.items.filter(i => !i.ok).map(i => ({ s: i.s, a: r.type === 'next' ? i.target : i.a }));
+    const n = bad.length ? await U.flag(bad) : 0;
+    U.render(); show(r.id, true);
+    if (n) U.toast('ستُراجع اليوم البطاقات التي أخطأت فيها: ' + U.N(n));
   }
 
   /* ---------- التقرير ---------- */
@@ -878,10 +974,10 @@ const range = c => c.from === c.to ? 'الآية ' + N(c.from) : 'الآيات �
 const today = () => C.dayOf(Date.now());
 const card = id => S.cards.find(c => c.id === id);
 const live = () => S.cards.filter(c => !c.deletedAt);
-const queue = () => C.dueQueue(S.cards, today(), S.settings.intervals);
+const queue = () => C.dueQueue(S.cards, today(), S.settings);
 const dueText = c => { const d = C.diffDays(c.dueDay, today()); return d === 0 ? 'اليوم' : d === 1 ? 'غدًا' : d > 0 ? 'بعد ' + days(d) : 'متأخرة ' + days(-d); };
 const dateText = (day, o) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ar-EG', o || { day: 'numeric', month: 'long' }); };
-const stateOf = c => c.state === 'relearn' ? ['تحتاج تثبيتًا', 'rose'] : c.state === 'new' ? ['جديدة', ''] : c.level >= 6 ? ['متقنة', 'ok'] : ['قيد المراجعة', 'teal'];
+const stateOf = c => c.state === 'relearn' ? ['تحتاج تثبيتًا', 'rose'] : c.state === 'confirm' ? ['بانتظار التأكيد', 'rose'] : c.flagged ? ['خطأ في التثبيت', 'rose'] : c.state === 'new' ? ['جديدة', ''] : c.level >= 8 ? ['متقنة', 'ok'] : ['قيد المراجعة', 'teal'];
 
 const P = {
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
@@ -940,10 +1036,10 @@ function home() {
   let hijri = ''; try { hijri = new Date().toLocaleDateString('ar-EG-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {}
   return header('وِرد', (h >= 4 && h < 12 ? 'صباح الخير' : 'مساء الخير') + '، وردك في انتظارك') +
   `${S.persistent ? '' : '<div class="note rose">المتصفح يمنع التخزين هنا، وستضيع البيانات عند الإغلاق. افتح التطبيق في متصفح عادي.</div>'}
-  <div class="datebar"><div><b>${dateText(today(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b><small>${hijri}</small></div><span class="pill today">حفظت اليوم: ${ayat(n)}</span></div>
+  <div class="datebar"><div><b>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b><small>${hijri}</small></div><span class="pill today">حفظت اليوم: ${ayat(n)}</span></div>
   <section class="hero"><div class="in">
     <div class="hero-head"><h2>المحفوظ اليوم</h2><select id="surah" aria-label="السورة">${surahOptions(d.surah)}</select></div>
-    <textarea id="memo" class="big q" dir="rtl" lang="ar" spellcheck="false" autocomplete="off" aria-label="الآيات المحفوظة" placeholder="اكتب الآيات التي حفظتها اليوم من ذاكرتك، أو الصقها هنا…">${esc(d.text || '')}</textarea>
+    <textarea id="memo" class="big q" dir="rtl" lang="ar" spellcheck="false" autocomplete="off" aria-label="الآيات المحفوظة" placeholder="اكتب الآيات التي حفظتها اليوم من ذاكرتك…">${esc(d.text || '')}</textarea>
     <div class="meta"><span id="wc"></span><span id="saved">تُحفظ المسودة تلقائيًا</span></div>
     <button class="btn primary" data-act="submit">${icon('check')}تمت</button>
     <button class="link" data-act="manual">تحديد نطاق الآيات يدويًا</button>
@@ -959,7 +1055,7 @@ function rcard(c, due) {
   const st = stateOf(c);
   return `<article class="card rcard"><button class="body" data-act="open" data-id="${c.id}">
     <span class="row"><span class="grow"><span class="name">سورة ${esc(name(c.surah))}</span><br><span class="muted">${range(c)}</span></span><span class="pill ${st[1]}">${st[0]}</span></span>
-    <span class="facts"><span class="pill ${C.diffDays(c.dueDay, today()) < 0 ? 'rose' : ''}">الموعد: ${dueText(c)}</span><span class="pill teal">التباعد: ${days(C.interval(c.level, S.settings.intervals))}</span><span class="pill">المراجعات: ${N(c.reviews.length)}</span></span></button>
+    <span class="facts"><span class="pill ${C.diffDays(c.dueDay, today()) < 0 ? 'rose' : ''}">الموعد: ${dueText(c)}</span><span class="pill teal">التباعد: ${days(C.span(c, S.settings))}</span><span class="pill">المراجعات: ${N(c.reviews.length)}</span></span></button>
     <div class="acts">${due ? `<button class="btn strong sm locked" data-act="open" data-id="${c.id}" data-hint="1">قوي</button><button class="btn weak sm locked" data-act="open" data-id="${c.id}" data-hint="1">ضعيف</button>` : `<button class="btn soft sm" data-act="open" data-id="${c.id}">تدريب الآن</button><button class="btn line sm" data-act="details" data-id="${c.id}">التفاصيل</button>`}</div>
     ${due ? `<button class="link" data-act="details" data-id="${c.id}" style="margin-bottom:8px">التفاصيل والسجل</button>` : ''}</article>`;
 }
@@ -1037,7 +1133,7 @@ function submit(manual) {
     let r = null, other = null;
     if (!manual) { r = C.recognize(Q, s, text); if (!r.ok && r.reason !== 'long' && r.reason !== 'ambiguous') other = C.findElsewhere(Q, text, s); }
     btn.disabled = false;
-    sheetState = { kind: 'add', surah: s, text, r, other, from: r && r.ok ? r.from : 0, to: r && r.ok ? r.to : 0, ack: false };
+    sheetState = { kind: 'add', split: true, surah: s, text, r, other, from: r && r.ok ? r.from : 0, to: r && r.ok ? r.to : 0, ack: false };
     confirmSheet(true);
   }, 30);
 }
@@ -1069,18 +1165,21 @@ function confirmSheet(first) {
     else if (o.deleted) html += `<div class="note">حذفت من قبل بطاقة لهذه الآيات. <button class="link" data-act="restore" data-id="${o.deleted.id}">استعدها بسجلها</button></div>`;
     if (o.cross.length) html += `<div class="note">يتداخل هذا المقطع مع: ${o.cross.map(c => range(c)).join('، ')}. يمكنك إضافته رغم ذلك.</div>`;
   }
+  if (valid && C.chunks(Q, s, st.from, st.to).length > 1) html += `<label class="switch"><span>قسّمه إلى ${cardsN(C.chunks(Q, s, st.from, st.to).length)} صغيرة (أثبت للحفظ)</span><input type="checkbox" id="split" ${st.split ? 'checked' : ''}></label>`;
   if (needAck) html += `<label class="switch"><span>${needAck}</span><input type="checkbox" id="ack" ${st.ack ? 'checked' : ''}></label>`;
   html += `<button class="btn primary" data-act="add" ${valid && (!needAck || st.ack) ? '' : 'disabled'}>أضف إلى نظام المراجعة</button><button class="btn line" data-act="close">عدّل النص</button>`;
   (first ? sheet : redraw)(html, 'تأكيد المحفوظ');
 }
 async function add() {
   const st = sheetState; if (!st || st.busy) return; st.busy = true;
-  const c = C.newCard(st.surah, st.from, st.to, Date.now(), S.settings, st.text);
-  try { await Store.put(c); } catch (e) { st.busy = false; return fail(); }
+  const parts = st.split ? C.chunks(Q, st.surah, st.from, st.to) : [[st.from, st.to]];
+  const made = parts.map(([f, t], i) => C.newCard(st.surah, f, t, Date.now() + i, S.settings, parts.length === 1 ? st.text : ''));
+  try { for (const x of made) await Store.put(x); } catch (e) { st.busy = false; return fail(); }
+  const c = made[0];
   Store.lsSet('draft', null);
   render();
   sheetState = null;
-  sheet(`<div class="success">${icon('check')}</div><div class="center stack"><h3>أُضيف محفوظك إلى نظام المراجعة</h3><p>سورة ${esc(name(c.surah))}، ${range(c)}</p><p class="muted">أول مراجعة ${dueText(c)}، ويبدأ الإتقان من ٠٪ ويرتفع مع مراجعاتك.</p></div><button class="btn primary" data-act="close">تم</button><button class="btn soft" data-act="open" data-id="${c.id}">تدرّب عليها الآن</button>`, 'تم بحمد الله');
+  sheet(`<div class="success">${icon('check')}</div><div class="center stack"><h3>أُضيف محفوظك إلى نظام المراجعة</h3><p>سورة ${esc(name(c.surah))}، ${range({ from: st.from, to: st.to })}${made.length > 1 ? ' في ' + cardsN(made.length) : ''}</p><p class="muted">أول مراجعة ${dueText(c)}، ويبدأ الإتقان من ٠٪ ويرتفع مع مراجعاتك.</p></div><button class="btn primary" data-act="close">تم</button><button class="btn soft" data-act="open" data-id="${c.id}">تدرّب عليها الآن</button>`, 'تم بحمد الله');
 }
 
 const KIND = { wrong: 'خطأ', missing: 'ناقصة', extra: 'زائدة', tashkeel: 'تشكيل' };
@@ -1089,7 +1188,7 @@ function details(id, editing) {
   const c = card(id); if (!c) return closeSheet();
   sheetState = { kind: 'card', id };
   const st = stateOf(c), hist = c.reviews.slice().reverse();
-  sheet(`<div class="facts"><span class="pill ${st[1]}">${st[0]}</span><span class="pill">الموعد: ${dueText(c)}</span><span class="pill teal">التباعد: ${days(C.interval(c.level, S.settings.intervals))}</span><span class="pill ok">ناجحة: ${N(c.success)}</span><span class="pill rose">ضعيفة: ${N(c.weak)}</span></div>
+  sheet(`<div class="facts"><span class="pill ${st[1]}">${st[0]}</span><span class="pill">الموعد: ${dueText(c)}</span><span class="pill teal">التباعد: ${days(C.span(c, S.settings))}</span><span class="pill ok">ناجحة: ${N(c.success)}</span><span class="pill rose">ضعيفة: ${N(c.weak)}</span></div>
   <p class="muted">أُضيفت ${dateText(c.createdDay)}. آخر مراجعة: ${c.lastReviewAt ? dateText(C.dayOf(c.lastReviewAt)) : 'لم تُراجع بعد'}.</p>
   <button class="btn primary" data-act="open" data-id="${id}">${icon('pen')}${C.isDue(c, today()) ? 'راجعها الآن' : 'تدريب مبكر'}</button>
   ${editing ? `<div class="two"><label class="f">من الآية<select id="efrom">${options(1, count(c.surah), c.from)}</select></label><label class="f">إلى الآية<select id="eto">${options(1, count(c.surah), c.to)}</select></label></div><button class="btn soft" data-act="saverange" data-id="${id}">احفظ النطاق الجديد</button>` : ''}
@@ -1104,7 +1203,7 @@ function aya(a) {
   const row = (k, v) => `<div class="switch"><span class="muted">${k}</span><b>${v}</b></div>`;
   sheetState = { kind: 'aya' };
   sheet(`${mushaf(s, a, a)}${m ? `<div class="score">${ring(m.score, 84, 9, '#76ABAE', pct(m.score))}<div class="stack" style="flex:1">${row('مراجعات صحيحة', N(m.success))}${row('مراجعات ضعيفة', N(m.weak))}</div></div>
-    ${row('انتظام المراجعة', m.reviews ? pct(Math.round(m.regularity * 100)) : '—')}${row('مستوى التباعد', days(C.interval(m.level, S.settings.intervals)))}${row('آخر مراجعة', m.last ? dateText(m.last) : 'لم تُراجع')}${row('أثر حداثة المراجعة', m.recency < 1 ? 'انخفاض ' + pct(Math.round((1 - m.recency) * 100)) : 'لا انخفاض')}${row('دقة الكتابة الأخيرة', m.reviews ? pct(Math.round(m.quality * 100)) : '—')}
+    ${row('انتظام المراجعة', m.reviews ? pct(Math.round(m.regularity * 100)) : '—')}${row('مستوى التباعد', days(C.interval(m.level, S.settings)))}${row('آخر مراجعة', m.last ? dateText(m.last) : 'لم تُراجع')}${row('أثر حداثة المراجعة', m.recency < 1 ? 'انخفاض ' + pct(Math.round((1 - m.recency) * 100)) : 'لا انخفاض')}${row('دقة الكتابة الأخيرة', m.reviews ? pct(Math.round(m.quality * 100)) : '—')}
     <h3>آخر الأخطاء</h3>${errs.length ? `<div class="q">${errs.slice(0, 12).map(mistakeLine).join(' ، ')}</div>` : '<p class="muted">لا أخطاء مسجّلة.</p>'}` : '<p class="muted">لم تُحفظ هذه الآية بعد. أضفها من الصفحة الرئيسية.</p>'}`, 'سورة ' + name(s) + ' · الآية ' + N(a));
 }
 
@@ -1116,7 +1215,7 @@ function settingsSheet(first) {
   (first ? sheet : redraw)(`<section class="card stack"><h3>المظهر</h3><label class="f">الوضع<select data-set="theme">${[['auto', 'حسب الجهاز'], ['light', 'فاتح'], ['dark', 'داكن']].map(([k, t]) => `<option value="${k}" ${s.theme === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
   <label class="f">حجم خط القرآن<select data-set="quranSize">${[[21, 'صغير'], [24, 'متوسط'], [28, 'كبير'], [32, 'كبير جدًا']].map(([k, t]) => `<option value="${k}" ${s.quranSize === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></section>
   <section class="card stack"><h3>التصحيح</h3><label class="f">التشكيل<select data-set="tashkeel">${[['ignore', 'تجاهل التشكيل'], ['typed', 'صحّح الحركات التي أكتبها فقط'], ['strict', 'اشترط التشكيل كاملًا']].map(([k, t]) => `<option value="${k}" ${s.tashkeel === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${sw('hamza', 'التساهل في صور الهمزة (أ إ آ ا)')}${sw('yaa', 'التساهل بين الياء والألف المقصورة (ي ى)')}<p class="muted">علامات الترقيم والوقف والمسافات الزائدة تُتجاهل دائمًا. اختلاف الكلمات والحروف يُحتسب خطأ.</p></section>
-  <section class="card stack"><h3>فترات المراجعة بالأيام</h3><label class="f">مفصولة بفواصل، وبعد آخرها تتضاعف<input type="text" id="intervals" dir="ltr" value="${s.intervals.join(', ')}"></label><button class="btn soft sm" data-act="intervals">احفظ الفترات</button></section>
+  <section class="card stack"><h3>فترات المراجعة بالأيام</h3><label class="f">أقصى غياب لأي بطاقة<select data-set="maxInterval">${[15, 30, 45, 60].map(n => `<option value="${n}" ${s.maxInterval === n ? 'selected' : ''}>${days(n)}${n === 30 ? ' (موصى به)' : ''}</option>`).join('')}</select></label><label class="f">الفترات، مفصولة بفواصل<input type="text" id="intervals" dir="ltr" value="${s.intervals.join(', ')}"></label><button class="btn soft sm" data-act="intervals">احفظ الفترات</button></section>
   <section class="card stack"><h3>النسخ الاحتياطي</h3><p class="muted">${sync}</p><button class="btn soft sm" data-act="export">تصدير نسخة احتياطية</button><label class="btn line sm">استيراد نسخة<input type="file" id="import" accept=".json,application/json" hidden></label><div id="exportbox"></div></section>
   <section class="card stack"><h3>المحذوفات (${N(trash.length)})</h3>${trash.length ? trash.map(c => `<div class="row"><span class="grow">سورة ${esc(name(c.surah))}<br><span class="muted">${range(c)}</span></span><button class="btn soft sm" data-act="restore" data-id="${c.id}">استعادة</button></div>`).join('') : '<p class="muted">البطاقات المحذوفة تبقى هنا ويمكن استعادتها بسجلها كاملًا.</p>'}</section>
   <p class="muted center">النص العثماني من «موسوعة القرآن الكريم» (quranenc.com) عبر حزمة quran-json برخصة CC BY-SA 4.0، والنص الإملائي للمقارنة من مشروع تنزيل (tanzil.net). رواية حفص عن عاصم.</p>`, 'الإعدادات');
@@ -1147,8 +1246,9 @@ function startSession(ids, single) {
 function nextCard() {
   while (ses.i < ses.queue.length && !(card(ses.queue[ses.i]) && !card(ses.queue[ses.i]).deletedAt)) ses.i++;
   const id = ses.queue[ses.i];
-  Object.assign(ses, { step: 'view', text: id ? Store.lsGet('r.' + id) || '' : '', result: null, peeked: false, confirm: false, busy: false, reviewId: 'r' + C.uid() });
-  if (ses.text) { ses.step = 'write'; ses.peeked = false; }
+  /* الاختبار أولاً: تبدأ بالكتابة، وأي عرض للنص أو للتصحيح اليوم يمنع رفع المستوى */
+  const draft = id ? Store.lsGet('r.' + id) || '' : '';
+  Object.assign(ses, { step: 'write', text: draft, result: null, peeked: !!(id && Store.lsGet('p.' + id) === today()), busy: false, reviewId: 'r' + C.uid() });
   drawSession(true);
 }
 function endSession() { ses = null; $('#layers').innerHTML = ''; document.body.style.overflow = ''; render(); }
@@ -1161,28 +1261,34 @@ function diffHtml(x) {
   }).join(' ')} <span class="num">${N(last)}</span></div>`;
 }
 const locked = '<div class="two"><button class="btn strong" disabled>قوي</button><button class="btn weak" disabled>ضعيف</button></div><p class="muted center">يُفعّل التقييم بعد أن تكتب الآيات وتقارنها.</p>';
+/* حلقة الربط: خاتمة الآية السابقة إن كانت من محفوظك */
+function linkCue(c) {
+  if (c.from === 1 || !live().some(x => x.surah === c.surah && x.from <= c.from - 1 && x.to >= c.from - 1)) return '';
+  return `<div class="muted">اربط بما قبله:</div><div class="mushaf q" lang="ar">… ${esc(Q[c.surah - 1][2][c.from - 2].split(' ').slice(-4).join(' '))}</div>`;
+}
 function drawSession(fresh) {
   const id = ses.queue[ses.i], c = id && card(id);
   let body;
   if (!c) {
     body = `<div class="success">${icon('check')}</div><div class="center stack"><h2>انتهت الجلسة، بارك الله فيك</h2><p>عدد المراجعات: ${N(ses.done)} · قوية: ${N(ses.strong)} · ضعيفة: ${N(ses.weak)}</p></div><button class="btn primary" data-act="end">العودة</button>`;
   } else {
-    const early = !C.isDue(c, today()), k = ['view', 'write', 'result'].indexOf(ses.step);
+    const early = !C.isDue(c, today()), k = ses.step === 'result' ? 1 : 0;
     body = `<div class="row"><div class="grow"><h2>سورة ${esc(name(c.surah))}</h2><span class="muted">${range(c)}${ses.single ? '' : ' · البطاقة ' + N(ses.i + 1) + ' من ' + N(ses.queue.length)}</span></div><button class="icon-btn" data-act="end" aria-label="إنهاء الجلسة">${icon('x')}</button></div>
-      <div class="steps">${['استعرض', 'اكتب من حفظك', 'صحّح وقيّم'].map((t, i) => `<span class="${i <= k ? 'on' : ''}">${t}</span>`).join('')}</div>
+      <div class="steps">${['اكتب من حفظك', 'صحّح وقيّم'].map((t, i) => `<span class="${i <= k ? 'on' : ''}">${t}</span>`).join('')}</div>
       ${early ? '<div class="note">تدريب قبل الموعد: «قوي» لا يرفع مستوى التباعد، و«ضعيف» يعيد البطاقة للمراجعة.</div>' : ''}`;
-    if (ses.step === 'view') body += `${mushaf(c.surah, c.from, c.to)}<button class="btn primary" data-act="hide">${icon('pen')}أخفِ النص وابدأ الكتابة</button>${locked}`;
-    else if (ses.step === 'write') body += `<textarea id="recall" class="recall q" dir="rtl" lang="ar" spellcheck="false" autocomplete="off" autocorrect="off" aria-label="اكتب الآيات من حفظك" placeholder="اكتب الآيات من حفظك…">${esc(ses.text)}</textarea>
+    if (ses.step === 'view') body += `<div class="note">عرضت النص، فلن يرتفع مستوى البطاقة في هذه المحاولة.</div>${mushaf(c.surah, c.from, c.to)}<button class="btn primary" data-act="hide">${icon('pen')}أخفِ النص وابدأ الكتابة</button>${locked}`;
+    else if (ses.step === 'write') body += `${linkCue(c)}<textarea id="recall" class="recall q" dir="rtl" lang="ar" spellcheck="false" autocomplete="off" autocorrect="off" aria-label="اكتب الآيات من حفظك" placeholder="اكتب الآيات من حفظك…">${esc(ses.text)}</textarea>
       <button class="btn primary" data-act="check" ${C.tokens(ses.text).length ? '' : 'disabled'}>قارن بالمصحف</button>
-      <div class="two"><button class="btn soft sm" data-act="peek">أعد عرض النص</button><button class="btn line sm" data-act="forgot">لا أتذكر</button></div>${locked}`;
+      <div class="two"><button class="btn soft sm" data-act="peek">اعرض النص</button><button class="btn line sm" data-act="forgot">لا أتذكر</button></div>${locked}`;
     else {
-      const x = ses.result, p = Math.floor(x.acc * 100), nextLevel = c.state === 'relearn' ? c.level : c.level + 1;
-      body += `<div class="card score">${ring(p, 86, 9, p >= 90 ? '#76ABAE' : '#CB7087', pct(p))}<div><h3>${p === 100 ? 'ما شاء الله، مطابقة تامة' : p >= 85 ? 'قريب جدًا، راجع المواضع المظللة' : 'تحتاج الآيات إلى تثبيت'}</h3><p class="muted">صحيحة ${N(x.counts.ok)} · خاطئة ${N(x.counts.wrong)} · ناقصة ${N(x.counts.missing)} · زائدة ${N(x.counts.extra)}${x.counts.tashkeel ? ' · تشكيل ' + N(x.counts.tashkeel) : ''}${ses.peeked ? '<br>أعدت عرض النص أثناء الكتابة' : ''}</p></div></div>
+      const x = ses.result, p = Math.floor(x.acc * 100), j = C.judge(x, ses.peeked);
+      const nextDays = () => C.diffDays(C.rate(c, 'strong', x, Date.now(), S.settings, ses.reviewId, ses.peeked).dueDay, today());
+      const sub = !j.pass ? 'يلزم ٩٥٪ فأكثر' : early ? 'تدريب: الموعد كما هو' : c.state === 'relearn' ? 'تأكيد غدًا' : c.state === 'confirm' && ses.peeked ? 'يلزم تأكيد بلا عرض · غدًا' : (j.clean && !c.flagged && c.state !== 'confirm' ? 'يرتفع المستوى' : 'المستوى ثابت') + ' · بعد ' + days(nextDays());
+      body += `<div class="card score">${ring(p, 86, 9, j.pass ? '#76ABAE' : '#CB7087', pct(p))}<div><h3>${p === 100 ? 'ما شاء الله، مطابقة تامة' : j.pass ? 'قريب جدًا، راجع المواضع المظللة' : 'تحتاج الآيات إلى تثبيت'}</h3><p class="muted">صحيحة ${N(x.counts.ok)} · خاطئة ${N(x.counts.wrong)} · ناقصة ${N(x.counts.missing)} · زائدة ${N(x.counts.extra)}${x.counts.tashkeel ? ' · تشكيل ' + N(x.counts.tashkeel) : ''}${ses.peeked ? '<br>عرضت النص في هذه المحاولة' : ''}</p></div></div>
       <div class="diff">${diffHtml(x)}</div>
       <div class="legend"><span><i style="background:var(--ok-fg)"></i>صحيحة</span><span><i style="background:var(--weak-bg);border:1px solid var(--rose)"></i>خاطئة (وما كتبته مشطوب)</span><span><i style="border:1.5px dashed var(--rose)"></i>ناقصة</span></div>
       <details><summary class="muted">النص الأصلي كاملًا</summary>${mushaf(c.surah, c.from, c.to)}</details>
-      ${ses.confirm ? `<div class="note rose">التطابق ${pct(p)} فقط. اضغط «قوي» مرة أخرى للتأكيد.</div>` : ''}
-      <div class="two"><button class="btn strong" data-act="rate" data-r="strong" ${x.acc ? '' : 'disabled'}><span>قوي<small>${early ? 'الموعد كما هو' : 'بعد ' + days(C.interval(nextLevel, S.settings.intervals))}</small></span></button><button class="btn weak" data-act="rate" data-r="weak"><span>ضعيف<small>تعود في هذه الجلسة</small></span></button></div>`;
+      <div class="two"><button class="btn strong" data-act="rate" data-r="strong" ${j.pass ? '' : 'disabled'}><span>قوي<small>${sub}</small></span></button><button class="btn weak" data-act="rate" data-r="weak"><span>ضعيف<small>تعود في هذه الجلسة</small></span></button></div>`;
     }
   }
   const old = $('.layer'), y = old ? old.scrollTop : 0;
@@ -1193,16 +1299,16 @@ function drawSession(fresh) {
 function check(text) {
   const c = card(ses.queue[ses.i]);
   if (C.tokens(text).length > 8000) return toast('النص أطول بكثير من المقطع المطلوب');
-  ses.result = C.compare(Q, c.surah, c.from, c.to, text, S.settings); ses.step = 'result'; drawSession(true);
+  ses.result = C.compare(Q, c.surah, c.from, c.to, text, S.settings); ses.step = 'result'; Store.lsSet('p.' + c.id, today()); drawSession(true);
 }
 async function rateNow(r) {
   if (!ses || ses.busy || ses.step !== 'result') return;
-  if (r === 'strong' && ses.result.acc < 0.85 && !ses.confirm) { ses.confirm = true; return drawSession(); }
+  if (r === 'strong' && !C.judge(ses.result, ses.peeked).pass) return;
   ses.busy = true;
   const id = ses.queue[ses.i], c = card(id), early = !C.isDue(c, today());
   const next = C.rate(c, r, ses.result, Date.now(), S.settings, ses.reviewId, ses.peeked);
   try { await Store.put(next); } catch (e) { ses.busy = false; return fail(); }
-  Store.lsSet('r.' + id, null);
+  Store.lsSet('r.' + id, null); Store.lsSet('p.' + id, null);
   ses.done++; ses[r]++;
   if (r === 'weak') {
     ses.tries[id] = (ses.tries[id] || 0) + 1;
@@ -1224,7 +1330,7 @@ const ACT = {
   session: () => startSession(queue().map(c => c.id)),
   end: endSession,
   hide: () => { ses.step = 'write'; drawSession(true); $('#recall').focus({ preventScroll: true }); },
-  peek: () => { if (C.tokens(ses.text).length) ses.peeked = true; ses.step = 'view'; drawSession(true); },
+  peek: () => { ses.peeked = true; Store.lsSet('p.' + ses.queue[ses.i], today()); ses.step = 'view'; drawSession(true); },
   check: () => check(ses.text), forgot: () => check(''),
   rate: d => rateNow(d.r),
   details: d => details(d.id), edit: d => details(d.id, true), aya: d => aya(+d.a),
@@ -1232,8 +1338,9 @@ const ACT = {
     const c = card(d.id), from = +$('#efrom').value, to = +$('#eto').value;
     if (to < from) return toast('آية النهاية قبل آية البداية');
     if (overlaps(c.surah, from, to, c.id).exact) return toast('توجد بطاقة أخرى بنفس هذا النطاق');
-    try { await Store.put(Object.assign({}, c, { from, to, updatedAt: Date.now() })); } catch (e) { return fail(); }
-    Store.lsSet('r.' + c.id, null); render(); details(c.id); toast('حُدّث النطاق');
+    const grew = from < c.from || to > c.to;
+    try { await Store.put(Object.assign({}, c, { from, to, updatedAt: Date.now() }, grew ? { level: 0, state: 'new', dueDay: today(), flagged: false } : {})); } catch (e) { return fail(); }
+    Store.lsSet('r.' + c.id, null); render(); details(c.id); toast(grew ? 'أُضيفت آيات جديدة، فعادت البطاقة للمستوى الأول ومستحقة اليوم' : 'حُدّث النطاق');
   },
   del: async d => {
     try { await Store.put(Object.assign({}, card(d.id), { deletedAt: Date.now(), updatedAt: Date.now() })); } catch (e) { return fail(); }
@@ -1243,16 +1350,23 @@ const ACT = {
   intervals: async () => {
     const v = $('#intervals').value.split(/[,،\s]+/).filter(Boolean).map(Number);
     if (!v.length || v.some((n, i) => !Number.isInteger(n) || n < 1 || n > 3650 || (i && n <= v[i - 1]))) return toast('اكتب أعدادًا صحيحة متصاعدة، مثل 1, 3, 6, 12');
-    await Store.saveSettings({ intervals: v }); toast('حُفظت الفترات، وتُطبّق على المراجعات القادمة');
+    await Store.saveSettings({ intervals: v }); await rescheduleAll(); render(); toast('حُفظت الفترات، وقُرّبت المواعيد التي تحتاج ذلك');
   },
   export: exportBackup
 };
+async function rescheduleAll() { for (const c of live()) { const n = C.reschedule(c, S.settings); if (n !== c) await Store.put(n).catch(fail); } }
+async function flagAyat(list) {
+  let n = 0;
+  for (const c of live()) if (list.some(x => x.s === c.surah && x.a >= c.from && x.a <= c.to)) { const f = C.flag(c, Date.now()); if (f !== c) { await Store.put(f).catch(fail); n++; } }
+  return n;
+}
 async function restore(id) {
   try { await Store.put(Object.assign({}, card(id), { deletedAt: null, updatedAt: Date.now() })); } catch (e) { return fail(); }
   const inSettings = sheetState && sheetState.kind === 'settings';
   render(); if (inSettings) settingsSheet(); else closeSheet();
   toast('استُعيدت البطاقة بسجلها');
 }
+WriteOnly.init(() => toast('الكتابة فقط: اللصق والنسخ مقفولان'));
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && Q) ACT[b.dataset.act](b.dataset, e); });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -1265,8 +1379,9 @@ document.addEventListener('change', async e => {
   if (t.id === 'surah') saveDraft();
   else if (t.id === 'from') { sheetState.from = +t.value; if (!sheetState.to || sheetState.to < sheetState.from) sheetState.to = sheetState.from; sheetState.ack = false; confirmSheet(); }
   else if (t.id === 'to') { sheetState.to = +t.value; if (!sheetState.from && sheetState.to) sheetState.from = 1; sheetState.ack = false; confirmSheet(); }
+  else if (t.id === 'split') { sheetState.split = t.checked; }
   else if (t.id === 'ack') { sheetState.ack = t.checked; confirmSheet(); }
-  else if (t.dataset.set) { const k = t.dataset.set; await Store.saveSettings({ [k]: t.type === 'checkbox' ? t.checked : k === 'quranSize' ? +t.value : t.value }); applySettings(); render(); }
+  else if (t.dataset.set) { const k = t.dataset.set; await Store.saveSettings({ [k]: t.type === 'checkbox' ? t.checked : k === 'quranSize' || k === 'maxInterval' ? +t.value : t.value }); if (k === 'maxInterval') await rescheduleAll(); applySettings(); render(); }
   else if (t.id === 'import' && t.files[0]) {
     try { const n = await Store.importData(await t.files[0].text()); render(); settingsSheet(); toast('استُوردت البيانات: ' + cardsN(n)); }
     catch (err) { toast('الملف ليس نسخة احتياطية صالحة من وِرد'); }
@@ -1278,7 +1393,7 @@ window.addEventListener('pagehide', () => { clearTimeout(draftTimer); saveDraft(
 let shownDay = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Q && shownDay !== today() && !ses) { shownDay = today(); render(); } });
 
-Drill.init({ Q: () => Q, header, icon, esc, N, pct, ayat, range, name, ring, bar, diffHtml, grow, sheet, closeSheet, toast, fail, render: () => render() });
+Drill.init({ Q: () => Q, header, icon, esc, N, pct, ayat, range, name, ring, bar, diffHtml, grow, sheet, closeSheet, toast, fail, render: () => render(), flag: flagAyat });
 Object.assign(ACT, Drill.act);
 
 async function boot() {
