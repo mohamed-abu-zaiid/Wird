@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#052E21">
+<meta name="theme-color" content="#0A7678">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -15,30 +15,30 @@ body{margin:0}[hidden]{display:none!important}
 @font-face{font-family:WirdUI;src:url(fonts/ui600.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:WirdUI;src:url(fonts/ui700.woff2) format("woff2");font-weight:700;font-display:swap}
 
-/* نظام التصميم: الألوان الأساسية العشرة ثم الأدوار */
+/* نظام التصميم «الفيروز والذهب»: ألوان الهوية ثم الأدوار */
 :root{
-  --beige:#F3D2AF;--lilac:#AF8EB1;--purple:#774D78;--rose:#CB7087;--blush:#EDBECA;--teal:#76ABAE;--clay:#A98585;--grey:#494848;--green:#052E21;--olive:#AEAC78;
-  --bg:#FBF4EC;--surface:#FFFDFB;--surface2:#F3ECF3;--line:#EADFE0;--text:#494848;--muted:#7A6B6B;--title:#774D78;
-  --primary:#052E21;--on-primary:#FBF4EC;--weak-bg:#F7E1E7;--weak-fg:#8E3A52;--ok-fg:#1F5C43;--ok-bg:#E3F0E8;--warn-bg:#FBEBD9;--teal-fg:#35696C;
-  --hero:linear-gradient(135deg,#052E21 0%,#17362F 45%,#774D78 130%);
-  --shadow:0 1px 2px rgba(73,50,60,.05),0 8px 24px rgba(119,77,120,.09);
+  --brand:#0A7678;--brand2:#12A5A0;--mint:#2EC4B6;--gold:#FFC145;--sand:#FFE7B3;--coral:#FF7A59;--coral-deep:#C93F22;--deep:#073F43;--wash:#FFE7B3;
+  --bg:#F2FBFA;--surface:#FFFFFF;--surface2:#E1F4F2;--line:#D3EAE7;--text:#20343A;--muted:#52696E;--title:#0B5E6B;
+  --primary:#0A7678;--on-primary:#FFFFFF;--weak-bg:#FFE9E3;--weak-fg:#A93318;--ok-fg:#0B6B47;--ok-bg:#DFF7EA;--warn-bg:#FFF2D4;--teal-fg:#0A7678;
+  --hero:linear-gradient(135deg,#07585D 0%,#0D8582 100%);
+  --shadow:0 1px 2px rgba(11,94,107,.06),0 8px 24px rgba(10,118,120,.12);
   --r:22px;--quran-size:24px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0E1512;--surface:#17211D;--surface2:#251F2A;--line:#2E3833;--text:#E9E2DC;--muted:#AFA39F;--title:#D4B3D6;
-  --primary:#B9D8C7;--on-primary:#052E21;--weak-bg:#3C222B;--weak-fg:#F1B7C6;--ok-fg:#A9DBC0;--ok-bg:#19352A;--warn-bg:#3A2E20;--teal-fg:#9ACBCD;
-  --hero:linear-gradient(135deg,#052E21 0%,#10332A 50%,#4B314E 130%);--shadow:0 8px 24px rgba(0,0,0,.3);color-scheme:dark}}
+  --bg:#08191C;--surface:#102528;--surface2:#173235;--line:#24464A;--text:#E4F4F2;--muted:#9DBDBB;--title:#7FE0D8;
+  --primary:#3DD1C3;--on-primary:#04292A;--weak-bg:#43241F;--weak-fg:#FFC0AE;--ok-fg:#9BE7BF;--ok-bg:#133A2D;--warn-bg:#3A3016;--teal-fg:#7FE0D8;--wash:#2EC4B6;
+  --hero:linear-gradient(135deg,#064A4E 0%,#0B6D6C 100%);--shadow:0 8px 24px rgba(0,0,0,.32);color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0E1512;--surface:#17211D;--surface2:#251F2A;--line:#2E3833;--text:#E9E2DC;--muted:#AFA39F;--title:#D4B3D6;
-  --primary:#B9D8C7;--on-primary:#052E21;--weak-bg:#3C222B;--weak-fg:#F1B7C6;--ok-fg:#A9DBC0;--ok-bg:#19352A;--warn-bg:#3A2E20;--teal-fg:#9ACBCD;
-  --hero:linear-gradient(135deg,#052E21 0%,#10332A 50%,#4B314E 130%);--shadow:0 8px 24px rgba(0,0,0,.3);color-scheme:dark}
+  --bg:#08191C;--surface:#102528;--surface2:#173235;--line:#24464A;--text:#E4F4F2;--muted:#9DBDBB;--title:#7FE0D8;
+  --primary:#3DD1C3;--on-primary:#04292A;--weak-bg:#43241F;--weak-fg:#FFC0AE;--ok-fg:#9BE7BF;--ok-bg:#133A2D;--warn-bg:#3A3016;--teal-fg:#7FE0D8;--wash:#2EC4B6;
+  --hero:linear-gradient(135deg,#064A4E 0%,#0B6D6C 100%);--shadow:0 8px 24px rgba(0,0,0,.32);color-scheme:dark}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--text);font:400 15px/1.7 WirdUI,"Noto Sans Arabic",Tahoma,sans-serif;direction:rtl}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 button:disabled{cursor:default;opacity:.45}
-:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 h1,h2,h3,p{margin:0}
 h2{font-size:19px;color:var(--title);line-height:1.5}
 h3{font-size:16px;line-height:1.5}
@@ -64,30 +64,30 @@ textarea.q{-webkit-user-select:text;user-select:text}
 .datebar b{display:block;font-size:14px}
 .datebar small{color:var(--muted)}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 12px;font-size:12.5px;font-weight:600;background:var(--surface2);color:var(--title);white-space:nowrap}
-.pill.today{background:var(--blush);color:#5B2A3A}
+.pill.today{background:var(--sand);color:#4F3600}
 .pill.rose{background:var(--weak-bg);color:var(--weak-fg)}
-.pill.teal{background:color-mix(in srgb,var(--teal) 22%,transparent);color:var(--teal-fg)}
+.pill.teal{background:color-mix(in srgb,var(--mint) 22%,transparent);color:var(--teal-fg)}
 .pill.ok{background:var(--ok-bg);color:var(--ok-fg)}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
-.hero{border-radius:28px;padding:5px;background:linear-gradient(160deg,var(--green),var(--purple) 55%,var(--blush))}
+.hero{border-radius:28px;padding:5px;background:linear-gradient(160deg,var(--brand),var(--brand2) 50%,var(--gold))}
 .hero .in{background:var(--surface);border-radius:23px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .hero-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .hero-head h2{font-size:23px}
 select,input[type=text],input[type=number]{background:var(--surface2);border:1px solid transparent;border-radius:14px;padding:9px 12px;min-height:44px;max-width:100%}
 .hero-head select{flex:1;min-width:150px;max-width:230px;font-weight:600}
-textarea{width:100%;display:block;resize:none;border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--beige) 20%,var(--surface)),var(--surface) 60%);overflow:hidden;direction:rtl}
+textarea{width:100%;display:block;resize:none;border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--wash) 20%,var(--surface)),var(--surface) 60%);overflow:hidden;direction:rtl}
 textarea.big{min-height:300px}
 textarea::placeholder{color:var(--muted);opacity:.75;font-family:WirdUI,Tahoma,sans-serif;font-size:15px;line-height:1.9}
-textarea:focus{outline:none;border-color:var(--lilac);box-shadow:0 0 0 4px color-mix(in srgb,var(--lilac) 25%,transparent)}
+textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 25%,transparent)}
 .meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12.5px;flex-wrap:wrap}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 20px;border-radius:17px;font-weight:700;font-size:16px;text-align:center;transition:transform .12s,filter .12s}
 .btn:active:not(:disabled){transform:scale(.98)}
 .btn.primary{background:var(--primary);color:var(--on-primary)}
 .btn.soft{background:var(--surface2);color:var(--title)}
 .btn.line{border:1px solid var(--line)}
-.btn.strong{background:linear-gradient(135deg,#052E21,#2C6350);color:#F4FBF7}
-.btn.weak{background:var(--weak-bg);color:var(--weak-fg);border:1.5px solid var(--rose)}
+.btn.strong{background:linear-gradient(135deg,#075E62,#0B7F7B);color:#fff}
+.btn.weak{background:var(--weak-bg);color:var(--weak-fg);border:1.5px solid var(--coral)}
 .btn.sm{min-height:40px;font-size:13.5px;border-radius:13px;padding:4px 14px}
 .btn small{display:block;font-weight:400;font-size:11.5px;opacity:.85;line-height:1.3}
 .link{color:var(--title);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:4px;align-self:center;padding:4px}
@@ -100,9 +100,9 @@ textarea:focus{outline:none;border-color:var(--lilac);box-shadow:0 0 0 4px color
 .note.rose{background:var(--weak-bg);color:var(--weak-fg)}
 .note.ok{background:var(--ok-bg);color:var(--ok-fg)}
 
-.due-banner{display:flex;align-items:center;gap:14px;background:var(--hero);color:#FBF4EC;border-radius:var(--r);padding:16px 18px;text-align:right;width:100%}
-.due-banner .n{font-size:32px;font-weight:700;color:#F3D2AF;line-height:1;min-width:34px;text-align:center}
-.due-banner small{display:block;color:#EDBECA}
+.due-banner{display:flex;align-items:center;gap:14px;background:var(--hero);color:#fff;border-radius:var(--r);padding:16px 18px;text-align:right;width:100%}
+.due-banner .n{font-size:32px;font-weight:700;color:var(--gold);line-height:1;min-width:34px;text-align:center}
+.due-banner small{display:block;color:var(--sand)}
 .item{display:flex;gap:12px;align-items:center;width:100%;text-align:right;padding:12px 14px;border-radius:17px;background:var(--surface);border:1px solid var(--line)}
 .item .grow{flex:1;min-width:0}
 .item b{display:block}
@@ -126,37 +126,37 @@ nav .in{display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:
 nav a{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:600;position:relative}
 nav a .ic{padding:3px 20px;border-radius:99px;transition:background .2s}
 nav a[aria-current=page]{color:var(--primary)}
-nav a[aria-current=page] .ic{background:color-mix(in srgb,var(--olive) 32%,transparent)}
-nav .badge{position:absolute;top:-2px;right:calc(50% - 30px);background:var(--rose);color:#fff;border-radius:99px;font-size:11px;min-width:19px;padding:0 5px;text-align:center;line-height:19px}
+nav a[aria-current=page] .ic{background:color-mix(in srgb,var(--gold) 32%,transparent)}
+nav .badge{position:absolute;top:-2px;right:calc(50% - 30px);background:var(--coral-deep);color:#fff;border-radius:99px;font-size:11px;min-width:19px;padding:0 5px;text-align:center;line-height:19px}
 
 .layer{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;animation:rise .28s ease both}
 .layer .in{max-width:600px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.scrim{position:fixed;inset:0;z-index:40;background:rgba(10,20,16,.5);display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(4,34,37,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:600px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:28px 28px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;animation:up .28s ease both}
 .sheet>*{flex:none}
 @keyframes up{from{transform:translateY(50px)}to{transform:none}}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
 label.f select,label.f input{width:100%}
-.mushaf{background:color-mix(in srgb,var(--beige) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--clay) 35%,transparent);border-radius:var(--r);padding:14px 18px;text-align:justify;overflow-wrap:anywhere}
+.mushaf{background:color-mix(in srgb,var(--wash) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:var(--r);padding:14px 18px;text-align:justify;overflow-wrap:anywhere}
 .mushaf.short{max-height:260px;overflow-y:auto}
-.num{display:inline-grid;place-items:center;font:600 12px/1 WirdUI,sans-serif;min-width:27px;height:27px;border-radius:50%;border:1.5px solid var(--olive);margin-inline:4px;vertical-align:middle;color:var(--title)}
+.num{display:inline-grid;place-items:center;font:600 12px/1 WirdUI,sans-serif;min-width:27px;height:27px;border-radius:50%;border:1.5px solid var(--gold);margin-inline:4px;vertical-align:middle;color:var(--title)}
 .bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(270deg,var(--teal),#3F7F6C)}
-.bar.low i{background:linear-gradient(270deg,var(--blush),var(--rose))}
-.bar.mid i{background:linear-gradient(270deg,var(--beige),var(--olive))}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(270deg,var(--mint),var(--brand))}
+.bar.low i{background:linear-gradient(270deg,var(--sand),var(--coral))}
+.bar.mid i{background:linear-gradient(270deg,var(--sand),var(--gold))}
 
 .steps{display:flex;gap:6px}
 .steps span{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--muted);border-top:3px solid var(--line);padding-top:4px}
-.steps span.on{border-color:var(--rose);color:var(--title)}
+.steps span.on{border-color:var(--coral);color:var(--title)}
 textarea.recall{min-height:280px}
 .diff{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
 .w{border-radius:8px;padding:0 3px}
 .w.ok{color:var(--ok-fg)}
 .w.wrong{background:var(--weak-bg);color:var(--weak-fg)}
 .w.wrong s{opacity:.75;font-size:.75em;margin-inline-start:5px}
-.w.missing{border:1.5px dashed var(--rose);background:var(--warn-bg)}
+.w.missing{border:1.5px dashed var(--coral);background:var(--warn-bg)}
 .w.extra{color:var(--weak-fg);text-decoration:line-through;background:var(--weak-bg);opacity:.8}
-.w.tashkeel{background:var(--warn-bg);box-shadow:inset 0 -3px 0 var(--olive)}
+.w.tashkeel{background:var(--warn-bg);box-shadow:inset 0 -3px 0 var(--gold)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
 .score{display:flex;gap:16px;align-items:center}
@@ -164,7 +164,7 @@ textarea.recall{min-height:280px}
 .ring svg{transform:rotate(-90deg)}
 .ring b{position:absolute;font-size:1.15em;direction:ltr}
 
-.overview{background:var(--hero);color:#FBF4EC;border:0}
+.overview{background:var(--hero);color:#fff;border:0}
 .overview .ring{font-size:20px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px;text-align:center}
@@ -182,19 +182,19 @@ input.search{width:100%}
 .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px}
 .heat button{aspect-ratio:1;border-radius:11px;font-size:12px;font-weight:600}
 .h0{background:var(--surface2);color:var(--muted)}
-.h1{background:var(--blush);color:#5B2A3A}
-.h2{background:var(--beige);color:#5A3C1E}
-.h3{background:var(--olive);color:#23220C}
-.h4{background:var(--teal);color:#08282A}
-.h5{background:#052E21;color:#F3D2AF;box-shadow:inset 0 0 0 1px var(--olive)}
+.h1{background:#FFD3C7;color:#7A2412}
+.h2{background:var(--sand);color:#5A3C00}
+.h3{background:var(--gold);color:#3F2B00}
+.h4{background:var(--mint);color:#04302D}
+.h5{background:var(--brand);color:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
 .aya{padding:12px 14px;border-radius:17px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:7px;width:100%;text-align:right}
 .aya .row{justify-content:space-between}
 .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:19px;line-height:2.2}
 
 .switch{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
-.switch input{width:22px;height:22px;accent-color:var(--purple);flex:none}
-#toast{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;background:#052E21;color:#FBF4EC;border:1px solid var(--olive);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:var(--shadow);animation:up .25s ease both}
-#toast button{color:#F3D2AF;font-weight:700;flex:none}
+.switch input{width:22px;height:22px;accent-color:var(--brand2);flex:none}
+#toast{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;background:var(--deep);color:#fff;border:1px solid var(--gold);border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:var(--shadow);animation:up .25s ease both}
+#toast button{color:var(--gold);font-weight:700;flex:none}
 .success{width:84px;height:84px;border-radius:50%;background:var(--ok-bg);color:var(--ok-fg);display:grid;place-items:center;margin:6px auto;animation:pop .4s ease both}
 .success svg{width:44px;height:44px}
 @keyframes pop{from{transform:scale(.5)}70%{transform:scale(1.08)}to{transform:scale(1)}}
@@ -793,7 +793,7 @@ const Drill = (() => {
   const allPool = () => pool(U.Q(), Store.S.cards);
   const scoped = () => { const p = allPool(), s = getPrefs().scope; return s && p.some(x => x.s === s) ? p.filter(x => x.s === s) : p; };
   const reports = () => Store.S.reports.filter(r => !r.deletedAt).sort((a, b) => b.at - a.at);
-  const color = n => n >= 85 ? '#76ABAE' : n >= 60 ? '#AEAC78' : '#CB7087';
+  const color = n => n >= 85 ? 'var(--mint)' : n >= 60 ? 'var(--gold)' : 'var(--coral)';
   const opt = (v, t, sel) => `<option value="${v}" ${String(v) === String(sel) ? 'selected' : ''}>${t}</option>`;
   const where = (s, a) => 'سورة ' + U.esc(U.name(s)) + '، الآية ' + U.N(a);
   const span = (s, from, to) => 'سورة ' + U.esc(U.name(s)) + '، ' + U.range({ from, to });
@@ -992,7 +992,7 @@ const P = {
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'
 };
 const icon = k => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[k] + '</svg>';
-const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 31c-4-3-9-4-14-3V13c5-1 10 0 14 3 4-3 9-4 14-3v15c-5-1-10 0-14 3z" fill="none" stroke="#F3D2AF" stroke-width="2" stroke-linejoin="round"/><path d="M20 16v15" stroke="#F3D2AF" stroke-width="2"/><circle cx="20" cy="7.5" r="3" fill="#EDBECA"/></svg>';
+const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 19c-3.5-2.6-8-3.4-13-2.6v14c5-.8 9.500 0 13 2.600 3.500-2.600 8-3.400 13-2.600v-14c-5-.8-9.500 0-13 2.600z" fill="#fff"/><path d="M20 19v14" stroke="#0A7678" stroke-width="1.6"/><path d="M16.500 5.500h7v7h-7zM20 4.050 24.950 9 20 13.950 15.050 9z" fill="#FFC145"/></svg>';
 const ring = (v, size, stroke, color, label) => { const r = (size - stroke) / 2, l = 2 * Math.PI * r; return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="${stroke}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${l}" stroke-dashoffset="${l * (1 - Math.min(v, 100) / 100)}"/></svg><b>${label}</b></div>`; };
 const bar = v => `<div class="bar ${v < 40 ? 'low' : v < 70 ? 'mid' : ''}"><i style="width:${v}%"></i></div>`;
 const mushaf = (s, from, to, cls) => `<div class="mushaf q ${cls || ''}" lang="ar">${Q[s - 1][2].slice(from - 1, to).map((t, i) => `${esc(t)} <span class="num">${N(from + i)}</span>`).join(' ')}</div>`;
@@ -1082,8 +1082,8 @@ function chart() {
   const t = today(), data = Array.from({ length: 14 }, (_, i) => ({ day: C.addDays(t, i - 13), s: 0, w: 0 }));
   for (const c of live()) for (const r of c.reviews) { const d = data.find(x => x.day === r.day); if (d) d[r.rating === 'strong' ? 's' : 'w']++; }
   const max = Math.max(4, ...data.map(d => d.s + d.w)), H = 90;
-  const bars = data.map((d, i) => { const x = 8 + i * 23.5, hs = d.s / max * H, hw = d.w / max * H; return `<rect x="${x}" y="8" width="13" height="${H}" rx="4" fill="var(--surface2)"/>${d.s ? `<rect x="${x}" y="${8 + H - hs}" width="13" height="${hs}" rx="4" fill="#76ABAE"/>` : ''}${d.w ? `<rect x="${x}" y="${8 + H - hs - hw}" width="13" height="${hw}" rx="4" fill="#CB7087"/>` : ''}${d.s + d.w ? `<text x="${x + 6.5}" y="${Math.max(7, 5 + H - hs - hw)}" text-anchor="middle">${N(d.s + d.w)}</text>` : ''}${i % 3 === 1 ? `<text x="${x + 6.5}" y="${H + 23}" text-anchor="middle">${N(+d.day.slice(8))}/${N(+d.day.slice(5, 7))}</text>` : ''}`; }).join('');
-  return `<section class="card chart"><h3>مراجعاتك في ١٤ يومًا</h3><div class="legend"><span><i style="background:#76ABAE"></i>قوية</span><span><i style="background:#CB7087"></i>ضعيفة</span></div><svg viewBox="0 0 340 118" role="img" aria-label="عدد المراجعات اليومية">${bars}</svg></section>`;
+  const bars = data.map((d, i) => { const x = 8 + i * 23.5, hs = d.s / max * H, hw = d.w / max * H; return `<rect x="${x}" y="8" width="13" height="${H}" rx="4" fill="var(--surface2)"/>${d.s ? `<rect x="${x}" y="${8 + H - hs}" width="13" height="${hs}" rx="4" fill="var(--mint)"/>` : ''}${d.w ? `<rect x="${x}" y="${8 + H - hs - hw}" width="13" height="${hw}" rx="4" fill="var(--coral)"/>` : ''}${d.s + d.w ? `<text x="${x + 6.5}" y="${Math.max(7, 5 + H - hs - hw)}" text-anchor="middle">${N(d.s + d.w)}</text>` : ''}${i % 3 === 1 ? `<text x="${x + 6.5}" y="${H + 23}" text-anchor="middle">${N(+d.day.slice(8))}/${N(+d.day.slice(5, 7))}</text>` : ''}`; }).join('');
+  return `<section class="card chart"><h3>مراجعاتك في ١٤ يومًا</h3><div class="legend"><span><i style="background:var(--mint)"></i>قوية</span><span><i style="background:var(--coral)"></i>ضعيفة</span></div><svg viewBox="0 0 340 118" role="img" aria-label="عدد المراجعات اليومية">${bars}</svg></section>`;
 }
 const BUCKETS = [['h0', 'لم تُحفظ'], ['h1', 'أقل من ٤٠٪'], ['h2', '٤٠–٦٩٪'], ['h4', '٧٠–٨٩٪'], ['h5', '٩٠٪ فأكثر']];
 const bucket = m => !m ? 'h0' : m.score < 40 ? 'h1' : m.score < 70 ? 'h2' : m.score < 90 ? 'h4' : 'h5';
@@ -1094,7 +1094,7 @@ function stats() {
   const dist = BUCKETS.slice(1).map(([k, t]) => [k, t, all.filter(m => bucket(m) === k).length]);
   const reviews = live().reduce((x, c) => x + c.reviews.length, 0);
   return header('إحصائيات الإتقان', 'محسوبة من نتائج مراجعاتك الفعلية') +
-    `<section class="card overview score">${ring(all.length ? sum / all.length : 0, 104, 10, '#F3D2AF', pct(Math.round(all.length ? sum / all.length : 0)))}<div><h3>متوسط إتقان محفوظك</h3><p style="color:#EDBECA;font-size:13px">إتقان المصحف كاملًا: ${pct(sum / total, 2)}</p><p style="color:#EDBECA;font-size:13px">المحفوظ ${ayat(all.length)} من ${N(total)}</p></div></section>
+    `<section class="card overview score">${ring(all.length ? sum / all.length : 0, 104, 10, 'var(--gold)', pct(Math.round(all.length ? sum / all.length : 0)))}<div><h3>متوسط إتقان محفوظك</h3><p style="color:var(--sand);font-size:13px">إتقان المصحف كاملًا: ${pct(sum / total, 2)}</p><p style="color:var(--sand);font-size:13px">المحفوظ ${ayat(all.length)} من ${N(total)}</p></div></section>
     <div class="tiles"><div class="tile"><b>${N(all.length)}</b><span>آيات محفوظة</span></div><div class="tile"><b>${N(all.filter(m => m.score >= 90).length)}</b><span>آيات متقنة</span></div><div class="tile"><b>${N(reviews)}</b><span>مراجعات</span></div></div>
     ${all.length ? `<section class="card"><h3>توزيع إتقان الآيات</h3><div class="dist">${dist.map(([k, , n]) => `<i class="${k}" style="width:${100 * n / all.length}%"></i>`).join('')}</div><div class="legend">${dist.map(([k, t, n]) => `<span><i class="${k}"></i>${t}: ${N(n)}</span>`).join('')}</div></section>` : ''}
     ${chart()}
@@ -1110,7 +1110,7 @@ function list() {
 function surah() {
   const s = surahView, by = cache = computed(), mine = by[s] || {}, v = surahScore(by, s), nums = Array.from({ length: count(s) }, (_, i) => i + 1);
   return header('سورة ' + esc(name(s)), (Q[s - 1][1] ? 'مكية' : 'مدنية') + ' · ' + ayat(count(s)), 'stats') +
-    `<section class="card overview score">${ring(v, 96, 10, '#EDBECA', smallPct(v))}<div><h3>إتقان السورة</h3><p style="color:#F3D2AF;font-size:13px">المحفوظ منها ${ayat(Object.keys(mine).length)} من ${N(count(s))}<br>متوسط إتقان جميع آياتها</p></div></section>
+    `<section class="card overview score">${ring(v, 96, 10, 'var(--gold)', smallPct(v))}<div><h3>إتقان السورة</h3><p style="color:var(--sand);font-size:13px">المحفوظ منها ${ayat(Object.keys(mine).length)} من ${N(count(s))}<br>متوسط إتقان جميع آياتها</p></div></section>
     <section class="card stack"><h3>خريطة الآيات</h3><div class="heat">${nums.map(a => `<button class="${bucket(mine[a])}" data-act="aya" data-a="${a}" aria-label="الآية ${N(a)}">${N(a)}</button>`).join('')}</div><div class="legend">${BUCKETS.map(([k, t]) => `<span><i class="${k}"></i>${t}</span>`).join('')}</div></section>
     <div class="stack">${nums.map(a => { const m = mine[a]; return `<button class="aya" data-act="aya" data-a="${a}"><span class="row"><b>الآية ${N(a)}</b><span class="${m ? 'pct' : 'muted'}">${!m ? 'لم تُحفظ بعد' : !m.reviews ? 'محفوظة، لم تُراجع (٠٪)' : 'إتقان ' + pct(m.score)}</span></span><span class="q clamp">${esc(Q[s - 1][2][a - 1])}</span>${bar(m ? m.score : 0)}</button>`; }).join('')}</div>`;
 }
@@ -1202,7 +1202,7 @@ function aya(a) {
   errs.sort((x, y) => y.at - x.at);
   const row = (k, v) => `<div class="switch"><span class="muted">${k}</span><b>${v}</b></div>`;
   sheetState = { kind: 'aya' };
-  sheet(`${mushaf(s, a, a)}${m ? `<div class="score">${ring(m.score, 84, 9, '#76ABAE', pct(m.score))}<div class="stack" style="flex:1">${row('مراجعات صحيحة', N(m.success))}${row('مراجعات ضعيفة', N(m.weak))}</div></div>
+  sheet(`${mushaf(s, a, a)}${m ? `<div class="score">${ring(m.score, 84, 9, 'var(--mint)', pct(m.score))}<div class="stack" style="flex:1">${row('مراجعات صحيحة', N(m.success))}${row('مراجعات ضعيفة', N(m.weak))}</div></div>
     ${row('انتظام المراجعة', m.reviews ? pct(Math.round(m.regularity * 100)) : '—')}${row('مستوى التباعد', days(C.interval(m.level, S.settings)))}${row('آخر مراجعة', m.last ? dateText(m.last) : 'لم تُراجع')}${row('أثر حداثة المراجعة', m.recency < 1 ? 'انخفاض ' + pct(Math.round((1 - m.recency) * 100)) : 'لا انخفاض')}${row('دقة الكتابة الأخيرة', m.reviews ? pct(Math.round(m.quality * 100)) : '—')}
     <h3>آخر الأخطاء</h3>${errs.length ? `<div class="q">${errs.slice(0, 12).map(mistakeLine).join(' ، ')}</div>` : '<p class="muted">لا أخطاء مسجّلة.</p>'}` : '<p class="muted">لم تُحفظ هذه الآية بعد. أضفها من الصفحة الرئيسية.</p>'}`, 'سورة ' + name(s) + ' · الآية ' + N(a));
 }
@@ -1284,9 +1284,9 @@ function drawSession(fresh) {
       const x = ses.result, p = Math.floor(x.acc * 100), j = C.judge(x, ses.peeked);
       const nextDays = () => C.diffDays(C.rate(c, 'strong', x, Date.now(), S.settings, ses.reviewId, ses.peeked).dueDay, today());
       const sub = !j.pass ? 'يلزم ٩٥٪ فأكثر' : early ? 'تدريب: الموعد كما هو' : c.state === 'relearn' ? 'تأكيد غدًا' : c.state === 'confirm' && ses.peeked ? 'يلزم تأكيد بلا عرض · غدًا' : (j.clean && !c.flagged && c.state !== 'confirm' ? 'يرتفع المستوى' : 'المستوى ثابت') + ' · بعد ' + days(nextDays());
-      body += `<div class="card score">${ring(p, 86, 9, j.pass ? '#76ABAE' : '#CB7087', pct(p))}<div><h3>${p === 100 ? 'ما شاء الله، مطابقة تامة' : j.pass ? 'قريب جدًا، راجع المواضع المظللة' : 'تحتاج الآيات إلى تثبيت'}</h3><p class="muted">صحيحة ${N(x.counts.ok)} · خاطئة ${N(x.counts.wrong)} · ناقصة ${N(x.counts.missing)} · زائدة ${N(x.counts.extra)}${x.counts.tashkeel ? ' · تشكيل ' + N(x.counts.tashkeel) : ''}${ses.peeked ? '<br>عرضت النص في هذه المحاولة' : ''}</p></div></div>
+      body += `<div class="card score">${ring(p, 86, 9, j.pass ? 'var(--mint)' : 'var(--coral)', pct(p))}<div><h3>${p === 100 ? 'ما شاء الله، مطابقة تامة' : j.pass ? 'قريب جدًا، راجع المواضع المظللة' : 'تحتاج الآيات إلى تثبيت'}</h3><p class="muted">صحيحة ${N(x.counts.ok)} · خاطئة ${N(x.counts.wrong)} · ناقصة ${N(x.counts.missing)} · زائدة ${N(x.counts.extra)}${x.counts.tashkeel ? ' · تشكيل ' + N(x.counts.tashkeel) : ''}${ses.peeked ? '<br>عرضت النص في هذه المحاولة' : ''}</p></div></div>
       <div class="diff">${diffHtml(x)}</div>
-      <div class="legend"><span><i style="background:var(--ok-fg)"></i>صحيحة</span><span><i style="background:var(--weak-bg);border:1px solid var(--rose)"></i>خاطئة (وما كتبته مشطوب)</span><span><i style="border:1.5px dashed var(--rose)"></i>ناقصة</span></div>
+      <div class="legend"><span><i style="background:var(--ok-fg)"></i>صحيحة</span><span><i style="background:var(--weak-bg);border:1px solid var(--coral)"></i>خاطئة (وما كتبته مشطوب)</span><span><i style="border:1.5px dashed var(--coral)"></i>ناقصة</span></div>
       <details><summary class="muted">النص الأصلي كاملًا</summary>${mushaf(c.surah, c.from, c.to)}</details>
       <div class="two"><button class="btn strong" data-act="rate" data-r="strong" ${j.pass ? '' : 'disabled'}><span>قوي<small>${sub}</small></span></button><button class="btn weak" data-act="rate" data-r="weak"><span>ضعيف<small>تعود في هذه الجلسة</small></span></button></div>`;
     }
